@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mileo — Smart Fuel, EV & Mileage</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23FFFFFF'/%3E%3Cpath d='M22 22h16l12 22 12-22h16v56H64V46L50 70 36 46v32H22z' fill='%23FF5200'/%3E%3Cpath d='M18 68l16-14 8 3 10 3 16-20 14 17' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M18 68l16-14 8 3 10 3 16-20 14 17' fill='none' stroke='%231BA672' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='68' cy='40' r='5.5' fill='%231BA672' stroke='%23FFFFFF' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" rel="stylesheet" />
+  <style>
+    :root {
+      --orange: #FF5200;
+      --amber: #FC8019;
+      --orange-soft: #FFF1E8;
+      --hero-grad: linear-gradient(135deg, #FF5200 0%, #FF6B1A 55%, #FC8019 100%);
+      --canvas: #F4F5F8;
+      --white: #FFFFFF;
+      --ink: #02060C;
+      --ink2: #3D4152;
+      --muted: #686B78;
+      --hairline: #E9EBF0;
+      --green: #1BA672;
+      --green-soft: #E8F7F1;
+      --red: #E53935;
+      --red-soft: #FDECEC;
+    }
+    .theme-diesel {
+      --orange: #1D4ED8;
+      --amber: #3B82F6;
+      --orange-soft: #EFF6FF;
+      --hero-grad: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #2563EB 100%);
+      --canvas: #EEF3FB;
+    }
+    .theme-ev {
+      --orange: #059669;
+      --amber: #34D399;
+      --orange-soft: #ECFDF5;
+      --hero-grad: linear-gradient(135deg, #047857 0%, #10B981 55%, #34D399 100%);
+      --canvas: #ECFDF5;
+    }
+    .theme-cng {
+      --orange: #0284C7;
+      --amber: #38BDF8;
+      --orange-soft: rgba(224, 242, 254, 0.78);
+      --hero-grad: linear-gradient(135deg, rgba(2,132,199,0.92) 0%, rgba(14,165,233,0.88) 55%, rgba(56,189,248,0.92) 100%);
+      --canvas: linear-gradient(180deg, #DFF2FE 0%, #EFF8FF 100%);
+      --white: rgba(255, 255, 255, 0.72);
+      --hairline: rgba(186, 230, 253, 0.85);
+    }
+    .theme-dark {
+      --canvas: #0E1014;
+      --white: #181B22;
+      --ink: #F5F6FA;
+      --ink2: #C2C7D4;
+      --muted: #8E95A5;
+      --hairline: #292E3A;
+      --orange-soft: rgba(255, 82, 0, 0.16);
+      --green-soft: rgba(27, 166, 114, 0.16);
+      --red-soft: rgba(229, 57, 53, 0.16);
+    }
+    .theme-dark.theme-diesel { --orange-soft: rgba(59, 130, 246, 0.18); }
+    .theme-dark.theme-ev { --orange-soft: rgba(16, 185, 129, 0.18); }
+    .theme-dark.theme-cng {
+      --canvas: linear-gradient(180deg, #091826 0%, #0D1E2E 100%);
+      --white: rgba(24, 34, 48, 0.76);
+      --hairline: rgba(56, 189, 248, 0.25);
+      --orange-soft: rgba(56, 189, 248, 0.18);
+    }
+    .theme-cng .hero-card,
+    .theme-cng .bento-card,
+    .theme-cng .log-row,
+    .theme-cng .chart-card,
+    .theme-cng .station-card,
+    .theme-cng .month-bar,
+    .theme-cng .top-bar,
+    .theme-cng .bottom-nav,
+    .theme-cng .sheet {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    @keyframes vehicleSwitchAnim {
+      0% { opacity: 0.35; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-switch { animation: vehicleSwitchAnim 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ms {
+      font-family: "Material Symbols Rounded";
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+    body {
+      background: #10131A;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      color: var(--ink);
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 860px;
+      max-height: 94vh;
+      background: var(--canvas);
+      border-radius: 36px;
+      border: 8px solid #232733;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      transition: background 0.3s ease;
+    }
+    .top-bar {
+      background: var(--white);
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .vehicle-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: none;
+      text-align: left;
+    }
+    .vehicle-pin {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--orange-soft);
+      color: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vehicle-meta { min-width: 0; flex: 1; }
+    .vehicle-name-row { display: flex; align-items: center; gap: 2px; font-weight: 800; font-size: 14.5px; color: var(--ink); }
+    .vehicle-name-row span.vname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vehicle-sub { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .fuel-tag { background: var(--orange-soft); color: var(--orange); font-weight: 800; font-size: 9.5px; padding: 2px 6px; border-radius: 5px; letter-spacing: 0.4px; }
+    .scan-pill {
+      background: var(--orange-soft);
+      color: var(--orange);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .content > * { flex-shrink: 0; }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-thumb { background: #D2D5DE; border-radius: 4px; }
+
+    /* Month Selector */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    .month-nav-btn {
+      width: 30px; height: 30px; border-radius: 9px; border: none;
+      background: rgba(0,0,0,0.04); color: var(--ink2);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .month-nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .month-pills { display: flex; gap: 6px; overflow-x: auto; flex: 1; justify-content: center; }
+    .month-pills::-webkit-scrollbar { display: none; }
+    .month-pill {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    }
+    .month-pill.active { background: var(--orange-soft); color: var(--orange); font-weight: 800; }
+
+    /* Hero Card */
+    .hero-card {
+      background: var(--hero-grad);
+      border-radius: 22px;
+      padding: 18px;
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.16);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .hero-chip { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; display: inline-flex; align-items: center; gap: 4px; }
+    .hero-last { background: rgba(2,6,12,0.24); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .hero-value { font-size: 38px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .hero-value span { font-size: 15px; font-weight: 700; opacity: 0.92; margin-left: 4px; }
+    .peak-drop-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .mini-badge { background: rgba(255,255,255,0.96); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+    .mini-badge.peak { color: var(--green); }
+    .mini-badge.drop { color: var(--red); }
+    .hero-bottom { margin-top: 14px; background: rgba(2,6,12,0.18); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hero-stat-label { font-size: 9px; opacity: 0.82; font-weight: 700; letter-spacing: 0.5px; }
+    .hero-stat-val { font-size: 14px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .hero-cta { background: #fff; color: var(--orange); border: none; border-radius: 999px; padding: 9px 13px; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+    /* Bento & Cards */
+    .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .bento-card { background: var(--white); border: 1px solid var(--hairline); border-radius: 16px; padding: 12px; }
+    .bento-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 0.3px; }
+    .bento-val { font-size: 14px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .sec-head { display: flex; justify-content: space-between; align-items: center; }
+    .sec-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+    .sec-link { font-size: 12px; font-weight: 700; color: var(--orange); cursor: pointer; background: none; border: none; display: inline-flex; align-items: center; gap: 3px; }
+
+    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill { background: var(--white); border: 1px solid var(--hairline); color: var(--ink2); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .pill.active { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+    .station-card { background: var(--white); border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,0.03); text-align: left; width: 100%; }
+    .station-banner { height: 86px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; position: relative; color: #fff; }
+    .station-banner-top { display: flex; justify-content: space-between; align-items: center; }
+    .brand-tag { background: rgba(255,255,255,0.94); color: var(--ink); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.4px; }
+    .visit-tag { background: rgba(0,0,0,0.45); font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .density-overlay { align-self: flex-start; font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
+    .station-body { padding: 12px; }
+    .station-name { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+    .station-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--ink2); font-weight: 600; }
+    .star-pill { background: var(--green); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 3px; }
+
+    .log-row { background: var(--white); border: 1px solid var(--hairline); border-radius: 16px; padding: 12px; display: flex; gap: 10px; align-items: flex-start; }
+    .log-row.peak { border-color: rgba(27,166,114,0.45); }
+    .log-row.drop { border-color: rgba(229,57,53,0.45); }
+    .log-icon { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .log-mid { flex: 1; min-width: 0; }
+    .log-title { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+    .log-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+    .log-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .tiny-pill { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,0.04); color: var(--ink2); display: inline-flex; align-items: center; gap: 3px; }
+    .tiny-pill.peak { background: var(--green-soft); color: var(--green); }
+    .tiny-pill.drop { background: var(--red-soft); color: var(--red); }
+    .tiny-pill.full { background: var(--orange-soft); color: var(--orange); }
+    .log-right { text-align: right; flex-shrink: 0; }
+    .log-amt { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .log-vol { font-size: 11.5px; font-weight: 700; color: var(--ink2); margin-top: 2px; }
+    .log-rate { font-size: 10.5px; color: var(--muted); }
+
+    .chart-card { background: var(--white); border: 1px solid var(--hairline); border-radius: 20px; padding: 16px; }
+    .chart-title { font-size: 15.5px; font-weight: 800; }
+    .chart-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; margin-bottom: 12px; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: var(--white); border-top: 1px solid var(--hairline);
+      height: 66px; display: flex; align-items: center; justify-content: space-around; padding: 0 8px; z-index: 10;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 700; color: var(--muted); cursor: pointer; flex: 1; background: none; border: none; padding: 6px 0;
+    }
+    .nav-item.active { color: var(--orange); font-weight: 800; }
+    .center-scan {
+      width: 54px; height: 54px; border-radius: 50%; background: var(--hero-grad);
+      border: 3px solid var(--white); color: #fff; display: flex; align-items: center; justify-content: center;
+      margin-top: -22px; box-shadow: 0 8px 20px rgba(0,0,0,0.22); cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Modals */
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(2,6,12,0.55); display: none; align-items: flex-end; z-index: 20; }
+    .modal-backdrop.open { display: flex; }
+    .sheet { width: 100%; max-height: 88%; background: var(--white); border-radius: 24px 24px 0 0; padding: 16px 16px 24px; overflow-y: auto; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .sheet-handle { width: 40px; height: 4px; background: #D5D8E0; border-radius: 4px; margin: 0 auto 12px; }
+    .close-btn { background: rgba(0,0,0,0.05); border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink2); }
+    .field-group { margin-bottom: 12px; }
+    .field-label { font-size: 11px; font-weight: 800; color: var(--ink2); margin-bottom: 4px; display: block; }
+    .field-input { width: 100%; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--ink); background: rgba(0,0,0,0.03); }
+    .primary-btn { width: 100%; background: var(--orange); color: #fff; border: none; border-radius: 14px; padding: 13px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .ocr-sim-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .ocr-btn { background: var(--orange-soft); color: var(--orange); border: 1px dashed var(--orange); border-radius: 12px; padding: 10px 8px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .toast {
+      position: absolute; bottom: 78px; left: 16px; right: 16px; z-index: 30;
+      background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 12px;
+      font-size: 12px; font-weight: 700; display: none; justify-content: space-between; align-items: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .toast.show { display: flex; }
+
+    /* Branded Print PDF Report Styles */
+    #print-report { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; display: block; }
+      .phone-frame { display: none !important; }
+      #print-report { display: block !important; font-family: "Plus Jakarta Sans", sans-serif; color: #02060C; padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="print-report"></div>
+
+  <div class="phone-frame">
+    <!-- Top Vehicle Switcher -->
+    <div class="top-bar">
+      <button class="vehicle-btn" id="btn-switch-vehicle" onclick="openVehicleSheet()">
+        <div class="vehicle-pin"><span class="ms" id="hdr-icon">two_wheeler</span></div>
+        <div class="vehicle-meta">
+          <div class="vehicle-name-row">
+            <span class="vname" id="hdr-name">Royal Enfield Meteor 350</span>
+            <span class="ms" style="font-size:18px;color:var(--orange);">keyboard_arrow_down</span>
+          </div>
+          <div class="vehicle-sub">
+            <span id="hdr-reg">KA 01 MG 4821</span>
+            <span class="fuel-tag" id="hdr-fuel">PETROL</span>
+          </div>
+        </div>
+      </button>
+      <button class="scan-pill" id="btn-top-weather" onclick="openWeatherSheet()" title="Live Weather & Riding Tips">
+        <span class="ms" id="weather-icon" style="font-size:17px;">wb_sunny</span>
+        <span id="weather-temp">24°C</span>
+      </button>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <div class="content" id="main-content"></div>
+
+    <!-- Toast Banner -->
+    <div class="toast" id="toast-bar"><span id="toast-msg"></span></div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <span class="ms">home</span><span>Home</span>
+      </button>
+      <button class="nav-item" data-tab="charts" onclick="switchTab('charts')">
+        <span class="ms">insights</span><span>Charts</span>
+      </button>
+      <button class="center-scan" id="btn-center-scan" onclick="openScanSheet()" title="Log Fuel or Charge">
+        <span class="ms" style="font-size:24px;">qr_code_scanner</span>
+      </button>
+      <button class="nav-item" data-tab="pumps" onclick="switchTab('pumps')">
+        <span class="ms" id="nav-pumps-icon">local_gas_station</span><span id="nav-pumps-label">Pumps</span>
+      </button>
+      <button class="nav-item" data-tab="garage" onclick="switchTab('garage')">
+        <span class="ms">directions_car</span><span>Garage</span>
+      </button>
+    </div>
+
+    <!-- Fill-Up / Charge Detail Sheet -->
+    <div class="modal-backdrop" id="log-detail-modal" onclick="if(event.target===this) closeModal('log-detail-modal')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 style="font-size:17px;font-weight:800;" id="log-detail-title">Fill-Up Summary</h3>
+          <button class="close-btn" onclick="closeModal('log-detail-modal')"><span class="ms" style="font-size:18px;">close</span></button>
+        </div>
+        <div id="log-detail-body"></div>
+      </div>
+    </div>
+
+    <!-- Weather & Advisory Sheet -->
+    <div class="modal-backdrop" id="weather-modal" onclick="if(event.target===this) closeModal('weather-modal')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 style="font-size:17px;font-weight:800;">Live Weather & Ride Advisory</h3>
+          <button class="close-btn" onclick="closeModal('weather-modal')"><span class="ms" style="font-size:18px;">close</span></button>
+        </div>
+        <div id="weather-detail-body"></div>
+      </div>
+    </div>
+
+    <!-- Vehicle Switcher Sheet -->
+    <div class="modal-backdrop" id="vehicle-modal" onclick="if(event.target===this) closeModal('vehicle-modal')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 style="font-size:17px;font-weight:800;">Switch Vehicle Profile</h3>
+          <button class="close-btn" onclick="closeModal('vehicle-modal')"><span class="ms" style="font-size:18px;">close</span></button>
+        </div>
+        <div id="vehicle-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Scan & Fill / Charge Modal -->
+    <div class="modal-backdrop" id="scan-modal" onclick="if(event.target===this) closeModal('scan-modal')">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <h3 style="font-size:17px;font-weight:800;" id="scan-modal-title">Scan Pump & Odometer</h3>
+            <p style="font-size:12px;color:var(--muted);margin-top:2px;" id="scan-modal-sub">Simulate OCR or enter details manually</p>
+          </div>
+          <button class="close-btn" onclick="closeModal('scan-modal')"><span class="ms" style="font-size:18px;">close</span></button>
+        </div>
+        <div class="ocr-sim-row">
+          <button class="ocr-btn" id="btn-sim-pump" onclick="simulateDispenserOcr()">
+            <span class="ms" style="font-size:16px;">photo_camera</span> <span id="lbl-sim-pump">Simulate Pump OCR</span>
+          </button>
+          <button class="ocr-btn" id="btn-sim-odo" onclick="simulateOdoOcr()">
+            <span class="ms" style="font-size:16px;">speed</span> Simulate Odo OCR
+          </button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" id="lbl-in-amt">Amount (₹)</label>
+            <input class="field-input" id="in-amt" type="number" value="200" oninput="syncLiters()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" id="lbl-in-rate">Price / Liter (₹)</label>
+            <input class="field-input" id="in-rate" type="number" value="110" oninput="syncLiters()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" id="lbl-in-vol">Volume (L)</label>
+            <input class="field-input" id="in-liters" type="number" value="1.82" step="0.01" />
+          </div>
+          <div class="field-group" id="grp-in-density">
+            <label class="field-label">Density (kg/m³)</label>
+            <input class="field-input" id="in-density" type="number" value="742.4" step="0.1" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" id="lbl-in-odo">Odometer Reading (km)</label>
+          <input class="field-input" id="in-odo" type="number" value="15035" />
+        </div>
+        <div class="field-group" style="display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,0.03);padding:10px 12px;border-radius:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:800;" id="lbl-in-missed-title">Missed previous fill-up?</div>
+            <div style="font-size:10.5px;color:var(--muted);" id="lbl-in-missed-sub">Skips mileage spike so averages stay accurate</div>
+          </div>
+          <input type="checkbox" id="in-missed" style="width:18px;height:18px;accent-color:var(--orange);" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" id="lbl-in-station">Fuel Station Name (type or tap preset)</label>
+          <input class="field-input" id="in-station-name" type="text" placeholder="e.g. Shell V-Power - Koramangala" />
+          <div class="pills" id="station-presets" style="margin-top:8px;"></div>
+        </div>
+        <button class="primary-btn" id="btn-save-fill" onclick="saveNewFill()">
+          <span class="ms" style="font-size:18px;">check_circle</span> <span id="lbl-save-fill">Save Fill-Up & Calculate Mileage</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_VEHICLES = [
+      {
+        id: 1, name: "Royal Enfield Meteor 350", reg: "KA 01 MG 4821", type: "Bike", icon: "two_wheeler", fuel: "PETROL", odo: 14960,
+        logs: [
+          { date: "20 Dec 2026", month: "Dec 2026", station: "Shell V-Power - Koramangala", amt: 1240, liters: 11.28, rate: 109.9, odo: 14960, density: 736.4, mileage: 42.6, full: true, peak: true, drop: false },
+          { date: "14 Dec 2026", month: "Dec 2026", station: "IndianOil XP95 - Indiranagar", amt: 200, liters: 1.82, rate: 110.0, odo: 14882, density: 742.0, mileage: 38.4, full: false, peak: false, drop: false },
+          { date: "08 Dec 2026", month: "Dec 2026", station: "Highway Fuel Point - ORR", amt: 980, liters: 9.52, rate: 102.9, odo: 14812, density: 768.9, mileage: 26.8, full: true, peak: false, drop: true },
+          { date: "22 Nov 2026", month: "Nov 2026", station: "BPCL Pure For Sure - HSR", amt: 1100, liters: 10.69, rate: 102.9, odo: 14557, density: 744.8, mileage: 37.9, full: true, peak: false, drop: false },
+          { date: "09 Nov 2026", month: "Nov 2026", station: "Shell V-Power - Koramangala", amt: 1050, liters: 9.55, rate: 109.9, odo: 14152, density: 738.2, mileage: 41.2, full: true, peak: true, drop: false },
+          { date: "24 Oct 2026", month: "Oct 2026", station: "IndianOil XP95 - Indiranagar", amt: 900, liters: 8.74, rate: 103.0, odo: 13758, density: 743.5, mileage: 36.5, full: true, peak: false, drop: false }
+        ]
+      },
+      {
+        id: 2, name: "Hyundai i20 Sportz", reg: "KA 05 NC 9012", type: "Car", icon: "directions_car", fuel: "DIESEL", odo: 28412,
+        logs: [
+          { date: "18 Dec 2026", month: "Dec 2026", station: "IndianOil XtraMile - Indiranagar", amt: 2500, liters: 26.8, rate: 93.2, odo: 28412, density: 826.5, mileage: 21.4, full: true, peak: true, drop: false },
+          { date: "05 Dec 2026", month: "Dec 2026", station: "BPCL Hi-Speed - HSR", amt: 2200, liters: 23.6, rate: 93.2, odo: 27980, density: 829.0, mileage: 19.8, full: true, peak: false, drop: false },
+          { date: "22 Nov 2026", month: "Nov 2026", station: "Highway Fuel Point - ORR", amt: 2400, liters: 25.7, rate: 93.2, odo: 27630, density: 842.2, mileage: 16.5, full: true, peak: false, drop: true }
+        ]
+      },
+      {
+        id: 3, name: "Ather 450X Gen 3", reg: "KA 03 EV 2026", type: "EV", icon: "electric_scooter", fuel: "EV", odo: 6420,
+        logs: [
+          { date: "21 Dec 2026", month: "Dec 2026", station: "Ather Grid - Indiranagar", amt: 65, liters: 3.7, rate: 17.5, odo: 6420, density: 0, mileage: 28.5, full: true, peak: true, drop: false },
+          { date: "11 Dec 2026", month: "Dec 2026", station: "Home Fast Charger", amt: 45, liters: 3.2, rate: 14.0, odo: 6315, density: 0, mileage: 26.2, full: true, peak: false, drop: true },
+          { date: "29 Nov 2026", month: "Nov 2026", station: "Tata Power EZ - HSR", amt: 58, liters: 3.4, rate: 17.0, odo: 6230, density: 0, mileage: 27.6, full: true, peak: false, drop: false }
+        ]
+      },
+      {
+        id: 4, name: "Maruti WagonR S-CNG", reg: "KA 02 CG 7788", type: "CNG", icon: "directions_car", fuel: "CNG", odo: 41250,
+        logs: [
+          { date: "19 Dec 2026", month: "Dec 2026", station: "GAIL Gas CNG - HSR", amt: 680, liters: 8.2, rate: 82.9, odo: 41250, density: 0, mileage: 31.4, full: true, peak: true, drop: false },
+          { date: "06 Dec 2026", month: "Dec 2026", station: "GAIL Gas CNG - Koramangala", amt: 620, liters: 7.5, rate: 82.7, odo: 40992, density: 0, mileage: 27.8, full: true, peak: false, drop: true }
+        ]
+      }
+    ];
+
+    const DEFAULT_STATIONS = [
+      { id: 1, name: "Shell V-Power - Koramangala", brand: "Shell", area: "Koramangala", score: 4.9, density: 736.4, grade: "PURE • OPTIMAL", pure: true, suspect: false, avgMileage: 42.6, price: 109.9, visits: 9, fuelKind: "PETROL", grad: "linear-gradient(135deg,#D32F2F,#FF8F00)" },
+      { id: 2, name: "IndianOil XP95 - Indiranagar", brand: "IndianOil", area: "Indiranagar", score: 4.7, density: 742.0, grade: "PURE • OPTIMAL", pure: true, suspect: false, avgMileage: 38.4, price: 110.0, visits: 12, fuelKind: "PETROL", grad: "linear-gradient(135deg,#E65100,#1A237E)" },
+      { id: 3, name: "BPCL Pure For Sure - HSR", brand: "BPCL", area: "HSR Layout", score: 4.5, density: 744.8, grade: "WITHIN BIS SPEC", pure: true, suspect: false, avgMileage: 37.9, price: 102.9, visits: 6, fuelKind: "PETROL", grad: "linear-gradient(135deg,#0D47A1,#F9A825)" },
+      { id: 4, name: "Highway Fuel Point - ORR", brand: "Other", area: "Outer Ring Rd", score: 2.6, density: 768.9, grade: "DENSITY ALERT", pure: false, suspect: true, avgMileage: 26.8, price: 102.9, visits: 3, fuelKind: "PETROL", grad: "linear-gradient(135deg,#37474F,#263238)" },
+      { id: 8, name: "IndianOil XtraMile - Indiranagar", brand: "IndianOil", area: "Indiranagar", score: 4.8, density: 826.5, grade: "PURE DIESEL", pure: true, suspect: false, avgMileage: 21.4, price: 93.2, visits: 7, fuelKind: "DIESEL", grad: "linear-gradient(135deg,#0F172A,#2563EB)" },
+      { id: 9, name: "BPCL Hi-Speed - HSR", brand: "BPCL", area: "HSR Layout", score: 4.5, density: 829.0, grade: "WITHIN BIS SPEC", pure: true, suspect: false, avgMileage: 19.8, price: 93.2, visits: 5, fuelKind: "DIESEL", grad: "linear-gradient(135deg,#1E3A8A,#3B82F6)" },
+      { id: 10, name: "Highway Fuel Point - ORR", brand: "Other", area: "Outer Ring Rd", score: 2.8, density: 842.2, grade: "HIGH DENSITY", pure: false, suspect: true, avgMileage: 16.5, price: 93.2, visits: 2, fuelKind: "DIESEL", grad: "linear-gradient(135deg,#37474F,#1E293B)" },
+      { id: 5, name: "Ather Grid - Indiranagar", brand: "Ather", area: "Indiranagar", score: 4.9, density: 0, grade: "FAST GRID • 3.3 kW", pure: true, suspect: false, avgMileage: 28.5, price: 17.5, visits: 8, isEv: true, fuelKind: "EV", grad: "linear-gradient(135deg,#047857,#10B981)" },
+      { id: 6, name: "Tata Power EZ - HSR", brand: "Tata Power", area: "HSR Layout", score: 4.6, density: 0, grade: "AC TYPE 2 • EV", pure: true, suspect: false, avgMileage: 27.6, price: 17.0, visits: 5, isEv: true, fuelKind: "EV", grad: "linear-gradient(135deg,#065F46,#34D399)" },
+      { id: 7, name: "GAIL Gas CNG - HSR", brand: "GAIL", area: "HSR Layout", score: 4.8, density: 0, grade: "HIGH PRESSURE", pure: true, suspect: false, avgMileage: 31.4, price: 82.9, visits: 7, isCng: true, fuelKind: "CNG", grad: "linear-gradient(135deg,#0284C7,#38BDF8)" },
+      { id: 11, name: "GAIL Gas CNG - Koramangala", brand: "GAIL", area: "Koramangala", score: 4.4, density: 0, grade: "STD PRESSURE", pure: true, suspect: false, avgMileage: 27.8, price: 82.7, visits: 4, isCng: true, fuelKind: "CNG", grad: "linear-gradient(135deg,#0369A1,#0EA5E9)" }
+    ];
+
+    const STORAGE_KEY = "mileo_offline_state_v3";
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.vehicles) && parsed.vehicles.length) {
+            return {
+              vehicles: parsed.vehicles,
+              stations: Array.isArray(parsed.stations) ? parsed.stations : structuredClone(DEFAULT_STATIONS),
+              activeVehicleId: parsed.activeVehicleId || parsed.vehicles[0].id,
+              globalUnit: parsed.globalUnit || "kmpl",
+              globalCurrency: parsed.globalCurrency || "₹",
+              darkMode: Boolean(parsed.darkMode),
+              reminderDoneByVehicle: parsed.reminderDoneByVehicle || {}
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        vehicles: structuredClone(DEFAULT_VEHICLES),
+        stations: structuredClone(DEFAULT_STATIONS),
+        activeVehicleId: 1,
+        globalUnit: "kmpl",
+        globalCurrency: "₹",
+        darkMode: false,
+        reminderDoneByVehicle: {}
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let activeTab = "home";
+    let logFilter = "All";
+    let allLogsQuery = "";
+    let selectedMonth = "Dec 2026";
+    let spendChartMode = "bar";
+    let showAddVehicle = false;
+    let expandedReminder = null;
+    let selectedChartIdx = null;
+    let liveWeather = { temp: 24, wind: 11, code: 1, label: "Mostly Clear", icon: "wb_sunny" };
+
+    function currentVehicle() { return state.vehicles.find(v => v.id === state.activeVehicleId) || state.vehicles[0]; }
+    function isImperial() { return state.globalUnit === "mpg"; }
+    function distUnit() { return isImperial() ? "mi" : "km"; }
+    function fuelUnit(v) {
+      if (v.fuel === "EV") return "kWh";
+      if (v.fuel === "CNG") return "kg";
+      return isImperial() ? "gal" : "L";
+    }
+    function mileageUnit(v) {
+      const d = distUnit();
+      if (v.fuel === "EV") return `${d}/kWh`;
+      if (v.fuel === "CNG") return `${d}/kg`;
+      return isImperial() ? "mi/gal" : "km/L";
+    }
+    function convDist(km) { return isImperial() ? km * 0.621371 : km; }
+    function convVol(liters, fuel) {
+      if (fuel === "EV" || fuel === "CNG") return liters;
+      return isImperial() ? liters * 0.264172 : liters;
+    }
+    function convRate(ratePerL, fuel) {
+      if (fuel === "EV" || fuel === "CNG") return ratePerL;
+      return isImperial() ? ratePerL / 0.264172 : ratePerL;
+    }
+    function convEff(kmPerUnit, fuel) {
+      if (!kmPerUnit) return 0;
+      if (fuel === "EV" || fuel === "CNG") return isImperial() ? kmPerUnit * 0.621371 : kmPerUnit;
+      return isImperial() ? kmPerUnit * 2.35215 : kmPerUnit;
+    }
+    function fmtCurr(amt, dec = 0) {
+      return state.globalCurrency + Number(amt).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast-bar");
+      document.getElementById("toast-msg").textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function applyVehicleTheme(animate = false) {
+      const frame = document.querySelector(".phone-frame");
+      const v = currentVehicle();
+      frame.classList.remove("theme-diesel", "theme-ev", "theme-cng", "theme-dark");
+      if (state.darkMode) frame.classList.add("theme-dark");
+      if (v.fuel === "DIESEL") frame.classList.add("theme-diesel");
+      else if (v.fuel === "EV") frame.classList.add("theme-ev");
+      else if (v.fuel === "CNG") frame.classList.add("theme-cng");
+      if (animate) {
+        const content = document.getElementById("main-content");
+        content.classList.remove("animate-switch");
+        void content.offsetWidth;
+        content.classList.add("animate-switch");
+      }
+    }
+
+    function selectVehicle(id) {
+      state.activeVehicleId = id;
+      selectedChartIdx = null;
+      saveState();
+      render(true);
+    }
+
+    function updateHeader() {
+      const v = currentVehicle();
+      document.getElementById("hdr-icon").textContent = v.icon;
+      document.getElementById("hdr-name").textContent = v.name;
+      document.getElementById("hdr-reg").textContent = v.reg;
+      document.getElementById("hdr-fuel").textContent = v.fuel;
+      document.getElementById("nav-pumps-icon").textContent = v.fuel === "EV" ? "ev_station" : "local_gas_station";
+      document.getElementById("nav-pumps-label").textContent = v.fuel === "EV" ? "Chargers" : "Pumps";
+    }
+
+    function getAvailableMonths(v) {
+      const seen = [];
+      [...v.logs].reverse().forEach(l => { if (!seen.includes(l.month)) seen.push(l.month); });
+      return seen; // oldest -> newest left-to-right
+    }
+
+    function stepMonth(dir) {
+      const months = getAvailableMonths(currentVehicle());
+      const idx = months.indexOf(selectedMonth);
+      const nextIdx = idx + dir;
+      if (nextIdx >= 0 && nextIdx < months.length) {
+        selectedMonth = months[nextIdx];
+        render();
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.tab === tab));
+      render();
+    }
+
+    function render(animate = false) {
+      applyVehicleTheme(animate);
+      updateHeader();
+      const el = document.getElementById("main-content");
+      if (activeTab === "home") el.innerHTML = renderHome();
+      else if (activeTab === "all-logs") el.innerHTML = renderAllLogs();
+      else if (activeTab === "charts") { el.innerHTML = renderCharts(); updateTripEst(); }
+      else if (activeTab === "pumps") el.innerHTML = renderPumps();
+      else if (activeTab === "garage") el.innerHTML = renderGarage();
+    }
+
+    function renderLogCard(l, globalIdx, v) {
+      const eff = convEff(l.mileage, v.fuel);
+      const vol = convVol(l.liters, v.fuel);
+      const rate = convRate(l.rate, v.fuel);
+      const odo = Math.round(convDist(l.odo));
+      return `
+        <div class="log-row ${l.peak?'peak':''} ${l.drop?'drop':''}" style="cursor:pointer;" onclick="openLogDetail(${globalIdx})">
+          <div class="log-icon" style="background:${l.peak?'var(--green-soft)':l.drop?'var(--red-soft)':'var(--orange-soft)'};color:${l.peak?'var(--green)':l.drop?'var(--red)':'var(--orange)'};">
+            <span class="ms">${v.fuel==='EV'?'bolt':'ev_station'}</span>
+          </div>
+          <div class="log-mid">
+            <div class="log-title">${l.station}</div>
+            <div class="log-sub">${l.date} • ${odo.toLocaleString("en-US")} ${distUnit()}</div>
+            <div class="log-badges">
+              ${l.missed ? `<span class="tiny-pill drop">Missed Prev</span>` : ""}
+              ${l.peak ? `<span class="tiny-pill peak"><span class="ms" style="font-size:12px;">trending_up</span> Peak</span>` : ""}
+              ${l.drop ? `<span class="tiny-pill drop"><span class="ms" style="font-size:12px;">trending_down</span> Drop</span>` : ""}
+              ${l.mileage ? `<span class="tiny-pill ${l.peak?'peak':l.drop?'drop':''}">${eff.toFixed(1)} ${mileageUnit(v)}</span>` : ""}
+              ${l.density > 0 && (v.fuel==='PETROL' || v.fuel==='DIESEL') ? `<span class="tiny-pill">${l.density} kg/m³</span>` : ""}
+              <span class="tiny-pill ${l.full?'full':''}">${v.fuel==='EV'?(l.full?'100% Charge':'Top-Up'):(l.full?'Full':'Partial')}</span>
+            </div>
+          </div>
+          <div class="log-right">
+            <div class="log-amt">${fmtCurr(l.amt)}</div>
+            <div class="log-vol">${vol.toFixed(2)} ${fuelUnit(v)}</div>
+            <div class="log-rate">${fmtCurr(rate, 1)}/${fuelUnit(v)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const v = currentVehicle();
+      const months = getAvailableMonths(v);
+      if (!months.includes(selectedMonth) && selectedMonth !== "All") selectedMonth = months[months.length - 1] || "All";
+      const monthLogs = selectedMonth === "All" ? v.logs : v.logs.filter(l => l.month === selectedMonth);
+      const effs = monthLogs.map(l => convEff(l.mileage, v.fuel)).filter(Boolean);
+      const avg = effs.length ? (effs.reduce((a,b) => a+b, 0) / effs.length).toFixed(1) : "0.0";
+      const peak = effs.length ? Math.max(...effs).toFixed(1) : "—";
+      const drop = effs.length ? Math.min(...effs).toFixed(1) : "—";
+      const monthSpend = monthLogs.reduce((a,b) => a + b.amt, 0);
+      const lastRate = convRate(monthLogs[0]?.rate || v.logs[0]?.rate || 100, v.fuel);
+      const costPerDist = parseFloat(avg) > 0 ? (lastRate / parseFloat(avg)).toFixed(2) : "0.00";
+      const mIdx = months.indexOf(selectedMonth);
+      const odoDisplay = Math.round(convDist(monthLogs[0]?.odo || v.odo));
+
+      const filtered = monthLogs.filter(l => {
+        if (logFilter === "Full" || logFilter === "100% Charge") return l.full;
+        if (logFilter === "Partial" || logFilter === "Top-Up") return !l.full;
+        if (logFilter === "Peak & Drop") return l.peak || l.drop;
+        return true;
+      });
+      const filterPills = v.fuel === "EV" ? ["All", "100% Charge", "Top-Up", "Peak & Drop"] : ["All", "Full", "Partial", "Peak & Drop"];
+      const relevantStation = state.stations.find(s => s.fuelKind === v.fuel) || state.stations[0];
+
+      return `
+        <div class="month-bar">
+          <button class="month-nav-btn" id="btn-prev-month" onclick="stepMonth(-1)" ${mIdx <= 0 ? "disabled" : ""} title="Older month">
+            <span class="ms" style="font-size:18px;">chevron_left</span>
+          </button>
+          <div class="month-pills">
+            ${months.map(m => `<button class="month-pill ${selectedMonth===m?'active':''}" onclick="selectedMonth='${m}';render()">${m}</button>`).join("")}
+            <button class="month-pill ${selectedMonth==='All'?'active':''}" onclick="selectedMonth='All';render()">All</button>
+          </div>
+          <button class="month-nav-btn" id="btn-next-month" onclick="stepMonth(1)" ${mIdx < 0 || mIdx >= months.length - 1 ? "disabled" : ""} title="Newer month">
+            <span class="ms" style="font-size:18px;">chevron_right</span>
+          </button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-chip"><span class="ms" style="font-size:13px;">${v.fuel==='EV'?'bolt':'speed'}</span> AVG ${v.fuel==='EV'?'RANGE EFF.':'MILEAGE'} • ${selectedMonth.toUpperCase()}</span>
+            <span class="hero-last">Last: ${monthLogs[0]?.mileage ? convEff(monthLogs[0].mileage, v.fuel).toFixed(1) : "—"} ${mileageUnit(v)}</span>
+          </div>
+          <div class="hero-value">${avg}<span>${mileageUnit(v)}</span></div>
+          <div class="peak-drop-row">
+            <span class="mini-badge peak"><span class="ms" style="font-size:13px;">trending_up</span> Peak ${peak}</span>
+            <span class="mini-badge drop"><span class="ms" style="font-size:13px;">trending_down</span> Drop ${drop}</span>
+          </div>
+          <div class="hero-bottom">
+            <div>
+              <div class="hero-stat-label">COST / ${distUnit().toUpperCase()}</div>
+              <div class="hero-stat-val">${fmtCurr(costPerDist, 2)}</div>
+            </div>
+            <div>
+              <div class="hero-stat-label">${selectedMonth === "All" ? "TOTAL SPEND" : selectedMonth.toUpperCase()}</div>
+              <div class="hero-stat-val">${fmtCurr(monthSpend)}</div>
+            </div>
+            <button class="hero-cta" onclick="switchTab('charts')">
+              <span class="ms" style="font-size:15px;">insights</span> View Charts
+            </button>
+          </div>
+        </div>
+
+        <div class="bento-grid">
+          <div class="bento-card"><div class="bento-label">ODOMETER</div><div class="bento-val">${odoDisplay.toLocaleString("en-US")} ${distUnit()}</div></div>
+          <div class="bento-card"><div class="bento-label">LAST RATE</div><div class="bento-val">${fmtCurr(lastRate, 1)}/${fuelUnit(v)}</div></div>
+          <div class="bento-card"><div class="bento-label">${v.fuel==='EV'?'CHARGES':'FILL-UPS'}</div><div class="bento-val">${monthLogs.length} ${monthLogs.length===1?'log':'logs'}</div></div>
+        </div>
+
+        <div class="sec-head">
+          <div class="sec-title">${v.fuel==='EV'?'Top EV Charging Hub':'Top Rated Fuel Pump'}</div>
+          <button class="sec-link" onclick="switchTab('pumps')">See all <span class="ms" style="font-size:15px;">arrow_forward</span></button>
+        </div>
+        ${renderStationCardHtml(relevantStation, v)}
+
+        <div class="sec-head">
+          <div class="sec-title">${v.fuel==='EV'?'Recent Charge Sessions':'Recent Fill-Ups'}</div>
+          <button class="sec-link" id="btn-view-all-logs" onclick="switchTab('all-logs')">View All Logs (${v.logs.length}) <span class="ms" style="font-size:15px;">arrow_forward</span></button>
+        </div>
+        <div class="pills">
+          ${filterPills.map(f => `<button class="pill ${logFilter===f?'active':''}" onclick="logFilter='${f}';render()">${f}</button>`).join("")}
+        </div>
+        ${filtered.length ? filtered.slice(0, 3).map(l => renderLogCard(l, v.logs.indexOf(l), v)).join("") : `<div class="chart-card" style="text-align:center;color:var(--muted);font-size:12.5px;font-weight:600;">No entries match "${logFilter}" in ${selectedMonth}.</div>`}
+      `;
+    }
+
+    function getFilteredAllLogs(v) {
+      const q = allLogsQuery.trim().toLowerCase();
+      return v.logs.filter(l => {
+        const matchQ = !q || l.station.toLowerCase().includes(q) || l.date.toLowerCase().includes(q);
+        const matchF = logFilter === "All" || ((logFilter === "Full" || logFilter === "100% Charge") && l.full) || ((logFilter === "Partial" || logFilter === "Top-Up") && !l.full) || (logFilter === "Peak & Drop" && (l.peak || l.drop));
+        return matchQ && matchF;
+      });
+    }
+
+    function updateAllLogsList() {
+      const v = currentVehicle();
+      const matching = getFilteredAllLogs(v);
+      const countEl = document.getElementById("all-logs-count");
+      const listEl = document.getElementById("all-logs-list");
+      if (countEl) countEl.textContent = `All ${v.fuel==='EV'?'Charge Sessions':'Fill-Ups'} (${matching.length})`;
+      if (listEl) listEl.innerHTML = matching.length ? matching.map(l => renderLogCard(l, v.logs.indexOf(l), v)).join("") : `<div class="chart-card" style="text-align:center;color:var(--muted);font-size:12.5px;font-weight:600;">No matching entries found.</div>`;
+    }
+
+    function renderAllLogs() {
+      const v = currentVehicle();
+      const matching = getFilteredAllLogs(v);
+      const filterPills = v.fuel === "EV" ? ["All", "100% Charge", "Top-Up", "Peak & Drop"] : ["All", "Full", "Partial", "Peak & Drop"];
+      return `
+        <div class="sec-head">
+          <button class="sec-link" onclick="switchTab('home')"><span class="ms" style="font-size:16px;">arrow_back</span> Back</button>
+          <div class="sec-title" id="all-logs-count">All ${v.fuel==='EV'?'Charge Sessions':'Fill-Ups'} (${matching.length})</div>
+          <span style="width:40px;"></span>
+        </div>
+        <input class="field-input" type="text" placeholder="Search station or date..." value="${allLogsQuery}" oninput="allLogsQuery=this.value;updateAllLogsList()" />
+        <div class="pills">
+          ${filterPills.map(f => `<button class="pill ${logFilter===f?'active':''}" onclick="logFilter='${f}';render()">${f}</button>`).join("")}
+        </div>
+        <div id="all-logs-list" style="display:flex;flex-direction:column;gap:12px;">
+          ${matching.length ? matching.map(l => renderLogCard(l, v.logs.indexOf(l), v)).join("") : `<div class="chart-card" style="text-align:center;color:var(--muted);font-size:12.5px;font-weight:600;">No matching entries found.</div>`}
+        </div>
+      `;
+    }
+
+    function renderCharts() {
+      const v = currentVehicle();
+      const pts = [...v.logs].filter(l => l.mileage > 0).reverse();
+      const effs = pts.map(p => convEff(p.mileage, v.fuel));
+      const maxM = Math.max(...effs, 1);
+      const minM = Math.min(...effs, 0);
+      const avgM = effs.reduce((a, b) => a + b, 0) / (effs.length || 1);
+      const yMin = Math.max(0, Math.floor(minM - 4));
+      const yMax = Math.ceil(maxM + 4);
+      const ySpan = (yMax - yMin) || 10;
+
+      const w = 340, h = 165, padL = 56, padR = 14, padT = 24, padB = 26;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const coords = pts.map((p, i) => {
+        const effVal = convEff(p.mileage, v.fuel);
+        const x = pts.length === 1 ? padL + cw / 2 : padL + (i / (pts.length - 1)) * cw;
+        const y = padT + (1 - (effVal - yMin) / ySpan) * ch;
+        return { x, y, p, effVal };
+      });
+
+      let lineD = "";
+      coords.forEach((c, i) => {
+        if (i === 0) lineD += `M ${c.x} ${c.y}`;
+        else {
+          const prev = coords[i - 1];
+          const cx = (prev.x + c.x) / 2;
+          lineD += ` C ${cx} ${prev.y}, ${cx} ${c.y}, ${c.x} ${c.y}`;
+        }
+      });
+      const areaD = coords.length >= 2 ? `${lineD} L ${coords[coords.length - 1].x} ${padT + ch} L ${coords[0].x} ${padT + ch} Z` : "";
+      const avgY = padT + (1 - (avgM - yMin) / ySpan) * ch;
+
+      const serviceByMonth = { "Oct 2026": 450, "Nov 2026": 850, "Dec 2026": 600 };
+      const monthMap = {};
+      [...v.logs].reverse().forEach(p => { monthMap[p.month] = (monthMap[p.month] || 0) + p.amt; });
+      const monthEntries = Object.entries(monthMap).map(([m, fuel]) => {
+        const svc = serviceByMonth[m] || 0;
+        return { month: m, fuel, svc, total: fuel + svc };
+      });
+      const maxSpend = Math.max(...monthEntries.map(e => e.total), 1);
+
+      const peakPt = pts.reduce((a, b) => (b.mileage > a.mileage ? b : a), pts[0]);
+      const dropPt = pts.reduce((a, b) => (b.mileage < a.mileage ? b : a), pts[0]);
+
+      return `
+        <div class="chart-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="chart-title">${v.fuel==='EV'?'Range Efficiency Trend':'Mileage Trend'} (${mileageUnit(v)})</div>
+              <div class="chart-sub">Avg ${avgM.toFixed(1)} ${mileageUnit(v)} • Timeline & Peak/Drop</div>
+            </div>
+            <span class="tiny-pill full">${pts.length} logs</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:190px;overflow:visible;">
+            <defs>
+              <linearGradient id="mileoAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--orange)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--orange)" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            ${[0, 0.5, 1].map(f => {
+              const gy = padT + ch * (1 - f);
+              const val = (yMin + ySpan * f).toFixed(0);
+              return `
+                <line x1="${padL}" y1="${gy}" x2="${w - padR}" y2="${gy}" stroke="#E9EBF0" stroke-width="1" />
+                <text x="${padL - 5}" y="${gy + 3}" text-anchor="end" fill="#686B78" font-size="8" font-weight="700">${val} ${mileageUnit(v)}</text>
+              `;
+            }).join("")}
+            <line x1="${padL}" y1="${avgY}" x2="${w - padR}" y2="${avgY}" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="4 3" />
+            ${areaD ? `<path d="${areaD}" fill="url(#mileoAreaGrad)" />` : ""}
+            ${lineD ? `<path d="${lineD}" fill="none" stroke="var(--orange)" stroke-width="2.8" stroke-linecap="round" />` : ""}
+            ${coords.map((c, idx) => {
+              const col = c.p.peak ? "#1BA672" : c.p.drop ? "#E53935" : "var(--orange)";
+              const tag = c.p.peak ? `PEAK ${c.effVal.toFixed(1)}` : c.p.drop ? `DROP ${c.effVal.toFixed(1)}` : "";
+              const shortDate = c.p.date.split(" ").slice(0, 2).join(" ");
+              const showLabel = idx === 0 || idx === coords.length - 1 || idx % 2 === 0;
+              const isSel = selectedChartIdx === idx;
+              return `
+                <circle cx="${c.x}" cy="${c.y}" r="${isSel ? 7 : 5}" fill="#fff" stroke="${col}" stroke-width="2.8" style="cursor:pointer;" onclick="selectedChartIdx=(selectedChartIdx===${idx}?null:${idx});render()" />
+                ${tag ? `<rect x="${Math.min(Math.max(c.x - 32, padL), w - padR - 64)}" y="${c.p.peak ? c.y - 24 : c.y + 8}" width="64" height="17" rx="5" fill="${col}" />
+                <text x="${Math.min(Math.max(c.x, padL + 32), w - padR - 32)}" y="${c.p.peak ? c.y - 12.5 : c.y + 19.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">${tag}</text>` : ""}
+                ${showLabel ? `<text x="${c.x}" y="${padT + ch + 16}" text-anchor="middle" fill="#686B78" font-size="8.5" font-weight="600">${shortDate}</text>` : ""}
+              `;
+            }).join("")}
+          </svg>
+          ${selectedChartIdx !== null && coords[selectedChartIdx] ? `
+            <div style="margin-top:8px;background:var(--ink);color:#fff;border-radius:10px;padding:8px 12px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;">
+              <span><strong>${coords[selectedChartIdx].p.date}</strong> • ${coords[selectedChartIdx].p.station.split(' - ')[0]}</span>
+              <span style="font-weight:800;">${coords[selectedChartIdx].effVal.toFixed(1)} ${mileageUnit(v)}</span>
+            </div>
+          ` : `<div style="font-size:10.5px;color:var(--muted);margin-top:4px;">Tap any dot on the chart to inspect that entry</div>`}
+        </div>
+
+        <div class="bento-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="bento-card" style="border-color:rgba(27,166,114,0.4);">
+            <div class="bento-label" style="color:var(--green);">HIGHEST PEAK</div>
+            <div class="bento-val" style="font-size:18px;color:var(--green);">${convEff(peakPt.mileage, v.fuel).toFixed(1)} ${mileageUnit(v)}</div>
+            <div style="font-size:11px;color:var(--ink2);font-weight:700;margin-top:4px;">${peakPt.date}</div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${peakPt.station.split(" - ")[0]}</div>
+          </div>
+          <div class="bento-card" style="border-color:rgba(229,57,53,0.4);">
+            <div class="bento-label" style="color:var(--red);">LOWEST DROP</div>
+            <div class="bento-val" style="font-size:18px;color:var(--red);">${convEff(dropPt.mileage, v.fuel).toFixed(1)} ${mileageUnit(v)}</div>
+            <div style="font-size:11px;color:var(--ink2);font-weight:700;margin-top:4px;">${dropPt.date}</div>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${dropPt.station.split(" - ")[0]}</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div class="chart-title">Monthly Spend Breakdown (${state.globalCurrency})</div>
+              <div class="chart-sub">${v.fuel==='EV'?'Charging':'Fuel'} vs Service & Maintenance</div>
+            </div>
+            <div style="display:flex;background:rgba(0,0,0,0.04);border-radius:10px;padding:3px;gap:2px;">
+              <button class="month-pill ${spendChartMode==='bar'?'active':''}" onclick="spendChartMode='bar';render()" style="padding:4px 8px;font-size:11px;">Stacked</button>
+              <button class="month-pill ${spendChartMode==='line'?'active':''}" onclick="spendChartMode='line';render()" style="padding:4px 8px;font-size:11px;">Line</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin:8px 0 10px;font-size:11px;font-weight:700;color:var(--ink2);">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--orange);display:inline-block;"></span>${v.fuel==='EV'?'Charging':'Fuel'}</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--green);display:inline-block;"></span>Service & Maint.</span>
+          </div>
+
+          ${spendChartMode === 'bar' ? `
+            <div style="display:flex;align-items:flex-end;gap:14px;height:120px;padding-top:14px;">
+              ${monthEntries.map(e => {
+                const fuelPct = Math.max(10, Math.round((e.fuel / maxSpend) * 100));
+                const svcPct = Math.max(4, Math.round((e.svc / maxSpend) * 100));
+                return `
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+                    <div style="font-size:10.5px;font-weight:800;color:var(--ink);">${fmtCurr(e.total)}</div>
+                    <div style="width:100%;max-width:44px;height:${fuelPct + svcPct}%;display:flex;flex-direction:column;justify-content:flex-end;border-radius:8px 8px 3px 3px;overflow:hidden;">
+                      ${e.svc > 0 ? `<div style="height:${Math.round((e.svc/e.total)*100)}%;background:var(--green);"></div>` : ""}
+                      <div style="flex:1;background:var(--hero-grad);"></div>
+                    </div>
+                    <div style="font-size:10.5px;font-weight:700;color:var(--muted);">${e.month.split(" ")[0]}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <svg viewBox="0 0 340 160" style="width:100%;height:175px;overflow:visible;">
+              <defs>
+                <linearGradient id="spendAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--orange)" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="var(--orange)" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              ${(() => {
+                const lw = 340, lh = 160, lp = 52, rp = 16, tp = 22, bp = 26;
+                const lcw = lw - lp - rp, lch = lh - tp - bp;
+                const avgSpend = monthEntries.reduce((a, b) => a + b.total, 0) / (monthEntries.length || 1);
+                const ptsSpend = monthEntries.map((e, i) => {
+                  const x = monthEntries.length === 1 ? lp + lcw / 2 : lp + (i / (monthEntries.length - 1)) * lcw;
+                  const y = tp + (1 - e.total / maxSpend) * lch;
+                  return { x, y, e };
+                });
+                let sLine = "";
+                ptsSpend.forEach((p, i) => {
+                  if (i === 0) sLine += `M ${p.x} ${p.y}`;
+                  else {
+                    const prev = ptsSpend[i - 1];
+                    const cx = (prev.x + p.x) / 2;
+                    sLine += ` C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+                  }
+                });
+                const sArea = ptsSpend.length >= 2 ? `${sLine} L ${ptsSpend[ptsSpend.length - 1].x} ${tp + lch} L ${ptsSpend[0].x} ${tp + lch} Z` : "";
+                const avgSpendY = tp + (1 - avgSpend / maxSpend) * lch;
+                return `
+                  ${[0, 0.5, 1].map(f => {
+                    const gy = tp + lch * (1 - f);
+                    const val = Math.round(maxSpend * f);
+                    return `
+                      <line x1="${lp}" y1="${gy}" x2="${lw - rp}" y2="${gy}" stroke="#E9EBF0" stroke-width="1" />
+                      <text x="${lp - 6}" y="${gy + 3}" text-anchor="end" fill="#686B78" font-size="8.5" font-weight="700">${fmtCurr(val)}</text>
+                    `;
+                  }).join("")}
+                  <line x1="${lp}" y1="${avgSpendY}" x2="${lw - rp}" y2="${avgSpendY}" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="4 3" />
+                  ${sArea ? `<path d="${sArea}" fill="url(#spendAreaGrad)" />` : ""}
+                  ${sLine ? `<path d="${sLine}" fill="none" stroke="var(--orange)" stroke-width="2.8" stroke-linecap="round" />` : ""}
+                  ${ptsSpend.map(p => `
+                    <circle cx="${p.x}" cy="${p.y}" r="4.8" fill="#fff" stroke="var(--orange)" stroke-width="2.8" />
+                    <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="#02060C" font-size="9.5" font-weight="800">${fmtCurr(p.e.total)}</text>
+                    <text x="${p.x}" y="${tp + lch + 16}" text-anchor="middle" fill="#686B78" font-size="8.5" font-weight="700">${p.e.month.split(" ")[0]}</text>
+                  `).join("")}
+                `;
+              })()}
+            </svg>
+          `}
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">Trip Cost Estimator</div>
+          <div class="chart-sub">Plan your ride budget before you start</div>
+          <label class="field-label" style="margin-top:4px;">How far are you going?</label>
+          <div style="display:flex;align-items:center;background:rgba(0,0,0,0.03);border:1px solid var(--hairline);border-radius:12px;padding-right:14px;margin-bottom:10px;">
+            <input class="field-input" id="trip-km" type="number" value="150" oninput="updateTripEst()" style="border:none;background:transparent;flex:1;font-size:16px;" />
+            <span style="font-size:13px;font-weight:800;color:var(--muted);">${distUnit()}</span>
+          </div>
+          <div class="pills" style="margin-bottom:12px;flex-wrap:wrap;">
+            ${[50, 100, 150, 300, 500].map(d => `<button class="pill" onclick="document.getElementById('trip-km').value=${d};updateTripEst()">${d} ${distUnit()}</button>`).join("")}
+          </div>
+          <div style="background:var(--orange-soft);border:1px solid rgba(0,0,0,0.06);border-radius:14px;padding:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <div style="font-size:10.5px;font-weight:800;color:var(--ink2);">${v.fuel==='EV'?'ENERGY NEEDED':'FUEL NEEDED'}</div>
+                <div id="trip-liters" style="font-size:22px;font-weight:800;color:var(--ink);margin-top:2px;">4.0 ${fuelUnit(v)}</div>
+              </div>
+              <div>
+                <div style="font-size:10.5px;font-weight:800;color:var(--ink2);">ESTIMATED COST</div>
+                <div id="trip-cost" style="font-size:22px;font-weight:800;color:var(--orange);margin-top:2px;">${fmtCurr(443)}</div>
+              </div>
+            </div>
+            <div id="trip-note" style="font-size:11px;color:var(--ink2);margin-top:8px;font-weight:600;"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateTripEst() {
+      const dist = parseFloat(document.getElementById("trip-km")?.value || "0");
+      const v = currentVehicle();
+      const effs = v.logs.map(l => convEff(l.mileage, v.fuel)).filter(Boolean);
+      const avg = effs.reduce((a,b)=>a+b,0)/(effs.length||1);
+      const rate = convRate(v.logs[0]?.rate || 100, v.fuel);
+      const vol = avg > 0 ? dist / avg : 0;
+      const cost = vol * rate;
+      const litersEl = document.getElementById("trip-liters");
+      const costEl = document.getElementById("trip-cost");
+      const noteEl = document.getElementById("trip-note");
+      if (litersEl) litersEl.textContent = `${vol.toFixed(1)} ${fuelUnit(v)}`;
+      if (costEl) costEl.textContent = fmtCurr(Math.round(cost));
+      if (noteEl) noteEl.textContent = `Based on ${v.name} avg ${avg.toFixed(1)} ${mileageUnit(v)} at ${fmtCurr(rate, 1)}/${fuelUnit(v)}`;
+    }
+
+    function renderStationCardHtml(s, v = currentVehicle()) {
+      const badgeBg = s.suspect ? "var(--red)" : s.pure ? "var(--green)" : "rgba(2,6,12,0.8)";
+      const densityPart = (!s.isEv && !s.isCng && s.density > 0) ? ` • ${s.density} kg/m³` : "";
+      const stationEff = convEff(s.avgMileage, v.fuel).toFixed(1);
+      const stationRate = convRate(s.price, v.fuel);
+      const unitLbl = s.isEv ? "kWh" : s.isCng ? "kg" : fuelUnit(v);
+      const effLbl = s.isEv ? `${distUnit()}/kWh` : s.isCng ? `${distUnit()}/kg` : mileageUnit(v);
+      return `
+        <button class="station-card" onclick="openStationDetail(${s.id})">
+          <div class="station-banner" style="background:${s.grad};">
+            <div class="station-banner-top">
+              <span class="brand-tag">${s.brand.toUpperCase()}</span>
+              <span class="visit-tag">${s.visits} visits</span>
+            </div>
+            <span class="density-overlay" style="background:${badgeBg};">
+              <span class="ms" style="font-size:13px;">${s.suspect?'warning':'verified'}</span>
+              ${s.grade}${densityPart}
+            </span>
+          </div>
+          <div class="station-body">
+            <div class="station-name">${s.name}</div>
+            <div class="station-meta">
+              <span class="star-pill"><span class="ms" style="font-size:12px;">star</span> ${s.score}</span>
+              <span>Avg ${stationEff} ${effLbl}</span>
+              <span>• ${fmtCurr(stationRate, 1)}/${unitLbl}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
+    function openStationDetail(stationId) {
+      const v = currentVehicle();
+      const s = state.stations.find(st => st.id === stationId);
+      if (!s) return;
+      document.getElementById("log-detail-title").textContent = s.isEv ? "Charging Station Details" : (s.isCng ? "CNG Station Details" : "Fuel Pump Details");
+      document.getElementById("log-detail-body").innerHTML = `
+        <div style="background:rgba(0,0,0,0.03);border-radius:16px;padding:14px;margin-bottom:12px;">
+          <div style="font-size:15.5px;font-weight:800;color:var(--ink);">${s.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${s.brand} • ${s.area} • ${s.visits} visits</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <div class="bento-card"><div class="bento-label">RATING</div><div class="bento-val" style="color:var(--green);">★ ${s.score} / 5.0</div></div>
+            <div class="bento-card"><div class="bento-label">AVG EFFICIENCY</div><div class="bento-val">${convEff(s.avgMileage, v.fuel).toFixed(1)} ${mileageUnit(v)}</div></div>
+            <div class="bento-card"><div class="bento-label">LAST RATE</div><div class="bento-val">${fmtCurr(convRate(s.price, v.fuel), 1)}/${fuelUnit(v)}</div></div>
+            <div class="bento-card"><div class="bento-label">${s.isEv ? 'CHARGER SPEC' : s.isCng ? 'PRESSURE' : 'FUEL DENSITY'}</div><div class="bento-val">${s.density > 0 ? s.density + ' kg/m³' : s.grade}</div></div>
+          </div>
+        </div>
+        <button class="primary-btn" onclick="closeModal('log-detail-modal');openScanSheet('${s.name.replace(/'/g, "\\'")}')">
+          <span class="ms" style="font-size:18px;">add_circle</span> Log ${v.fuel==='EV'?'Charge':'Fill-Up'} Here
+        </button>
+      `;
+      document.getElementById("log-detail-modal").classList.add("open");
+    }
+
+    function renderPumps() {
+      const v = currentVehicle();
+      const filteredStations = state.stations.filter(s => s.fuelKind === v.fuel);
+      const heading = v.fuel === "EV" ? "EV Charging Stations" : (v.fuel === "CNG" ? "CNG Stations Ranked by Efficiency" : "Fuel Pumps Ranked by Density");
+      return `
+        <div class="sec-head">
+          <div class="sec-title">${heading}</div>
+          <button class="sec-link" id="btn-osm-nearby" onclick="fetchNearbyOsmStations()">
+            <span class="ms" style="font-size:15px;">my_location</span> Nearby (OSM)
+          </button>
+        </div>
+        <div id="osm-nearby-box"></div>
+        ${(filteredStations.length ? filteredStations : state.stations).map(s => renderStationCardHtml(s, v)).join("")}
+      `;
+    }
+
+    async function getGeoCoords() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve({ lat: 12.9716, lon: 77.5946 });
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+          () => resolve({ lat: 12.9716, lon: 77.5946 }),
+          { timeout: 2500 }
+        );
+      });
+    }
+
+    async function fetchNearbyOsmStations() {
+      const box = document.getElementById("osm-nearby-box");
+      if (!box) return;
+      const v = currentVehicle();
+      box.innerHTML = `<div class="chart-card" style="font-size:12px;color:var(--muted);">Discovering nearby ${v.fuel==='EV'?'EV chargers':'fuel & CNG stations'} via OpenStreetMap Overpass API...</div>`;
+      try {
+        const { lat, lon } = await getGeoCoords();
+        const amenityFilter = v.fuel === "EV" ? "charging_station" : "fuel";
+        const q = `[out:json][timeout:10];(node["amenity"="${amenityFilter}"](around:3500,${lat},${lon}););out body 10;`;
+        const endpoints = [
+          "https://overpass-api.de/api/interpreter",
+          "https://overpass.kumi.systems/api/interpreter",
+          "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+        ];
+        let data = null;
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q) });
+            if (res.ok) { data = await res.json(); break; }
+          } catch (_) {}
+        }
+        let items = [];
+        if (data && Array.isArray(data.elements)) {
+          items = data.elements.filter(e => e.tags).slice(0, 6);
+        } else {
+          // Nominatim keyless fallback when Overpass public mirrors return 502
+          const d = 0.045;
+          const vb = `${lon - d},${lat + d},${lon + d},${lat - d}`;
+          const nQuery = v.fuel === "EV" ? "charging station" : "fuel";
+          const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(nQuery)}&bounded=1&viewbox=${vb}&limit=6`);
+          if (nRes.ok) {
+            const nArr = await nRes.json();
+            items = nArr.map(n => ({
+              lat: parseFloat(n.lat),
+              lon: parseFloat(n.lon),
+              tags: {
+                amenity: v.fuel === "EV" ? "charging_station" : "fuel",
+                name: n.name || n.display_name.split(",")[0],
+                brand: v.fuel === "EV" ? "EV Charger" : "Fuel Station"
+              }
+            }));
+          }
+        }
+        if (!items.length) {
+          box.innerHTML = `<div class="chart-card" style="font-size:12px;color:var(--muted);">No nearby stations returned from OSM within 3.5 km.</div>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="chart-card">
+            <div class="chart-title" style="font-size:13.5px;margin-bottom:8px;">Nearby via OpenStreetMap (${items.length})</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${items.map(el => {
+                const isEv = el.tags.amenity === "charging_station";
+                const brand = el.tags.brand || el.tags.network || el.tags.operator || (isEv ? "EV Charger" : "Fuel");
+                const name = el.tags.name || `${brand} Station`;
+                const specs = [
+                  el.tags["socket:type2"] ? "Type 2" : "",
+                  el.tags["socket:ccs"] || el.tags["socket:type2_combo"] ? "CCS2" : "",
+                  el.tags["fuel:cng"] === "yes" ? "CNG" : "",
+                  el.tags["fuel:diesel"] === "yes" ? "Diesel" : ""
+                ].filter(Boolean).join(" • ") || (isEv ? "Public Charger" : "Retail Fuel");
+                const coords = `${el.lat.toFixed(3)}, ${el.lon.toFixed(3)}`;
+                return `
+                  <div class="log-row" style="padding:9px 10px;align-items:center;">
+                    <div class="log-icon" style="width:32px;height:32px;background:var(--orange-soft);color:var(--orange);">
+                      <span class="ms" style="font-size:17px;">${isEv?'ev_station':'local_gas_station'}</span>
+                    </div>
+                    <div class="log-mid">
+                      <div class="log-title" style="font-size:12.5px;">${name}</div>
+                      <div class="log-sub">${brand} • ${specs} • ${coords}</div>
+                    </div>
+                    <button class="tiny-pill full" style="border:none;cursor:pointer;" onclick="openScanSheet('${name.replace(/'/g, "\\'")}')">+ Log</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      } catch (e) {
+        box.innerHTML = `<div class="chart-card" style="font-size:12px;color:var(--red);">Overpass public mirrors are temporarily busy (HTTP 502/429). Try again shortly.</div>`;
+      }
+    }
+
+    function renderGarage() {
+      const v = currentVehicle();
+      const isEv = v.fuel === "EV";
+      const remState = state.reminderDoneByVehicle[v.id] || { oil: false, puc: false };
+      const nextDueKm = Math.round(v.odo / 1000) * 1000 + 1000;
+      const rem1Title = isEv ? "Battery & Belt Check" : "Engine Oil & Filter";
+      const rem1Sub = remState.oil ? `Completed • Next at ${Math.round(convDist(nextDueKm + 3000)).toLocaleString()} ${distUnit()}` : `Due at ${Math.round(convDist(nextDueKm)).toLocaleString()} ${distUnit()} (${Math.round(convDist(nextDueKm - v.odo))} ${distUnit()} left)`;
+      const rem1Meta = isEv ? "Last checked: 12 Sep 2026 • SoH 98% • Drive Belt & Pads OK" : "Last serviced: 12 Sep 2026 • OEM Oil & Filter";
+      const rem2Title = isEv ? "EV Insurance & Registration" : "PUC & Insurance Renewal";
+      const rem2Meta = isEv ? "Comprehensive EV Battery Protect • HDFC ERGO" : "PUC Certificate: Valid 6 months • Insurer: HDFC ERGO";
+      const metricEffLbl = v.fuel === "EV" ? "km/kWh" : (v.fuel === "CNG" ? "km/kg" : "km/L");
+      const impEffLbl = v.fuel === "EV" ? "mi/kWh" : (v.fuel === "CNG" ? "mi/kg" : "mi/gal");
+
+      return `
+        <div class="sec-head">
+          <div class="sec-title">My Garage (${state.vehicles.length} Vehicles)</div>
+          <button class="sec-link" id="btn-toggle-add-vehicle" onclick="showAddVehicle=!showAddVehicle;render()">
+            <span class="ms" style="font-size:16px;">${showAddVehicle ? 'close' : 'add'}</span> ${showAddVehicle ? 'Cancel' : 'Add Vehicle'}
+          </button>
+        </div>
+
+        ${showAddVehicle ? `
+          <div class="chart-card">
+            <div class="chart-title" style="margin-bottom:10px;">Add New Vehicle</div>
+            <div class="field-group">
+              <label class="field-label">Vehicle Name</label>
+              <input class="field-input" id="new-v-name" type="text" placeholder="e.g. Tata Nexon EV" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="field-group">
+                <label class="field-label">Reg Number</label>
+                <input class="field-input" id="new-v-reg" type="text" placeholder="KA 03 AB 1234" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Odometer (${distUnit()})</label>
+                <input class="field-input" id="new-v-odo" type="number" value="1200" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="field-group">
+                <label class="field-label">Type</label>
+                <select class="field-input" id="new-v-type">
+                  <option value="Bike">Bike</option>
+                  <option value="Car">Car</option>
+                  <option value="EV">EV</option>
+                  <option value="CNG">CNG</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Fuel / Powertrain</label>
+                <select class="field-input" id="new-v-fuel">
+                  <option value="PETROL">PETROL</option>
+                  <option value="DIESEL">DIESEL</option>
+                  <option value="EV">EV</option>
+                  <option value="CNG">CNG</option>
+                </select>
+              </div>
+            </div>
+            <button class="primary-btn" id="btn-save-vehicle" onclick="addVehicleFromGarage()">
+              <span class="ms" style="font-size:18px;">add_circle</span> Save Vehicle
+            </button>
+          </div>
+        ` : ""}
+
+        ${state.vehicles.map(veh => `
+          <div class="log-row" style="border-color:${veh.id===state.activeVehicleId?'var(--orange)':'var(--hairline)'};align-items:center;">
+            <div class="log-icon" style="background:var(--orange-soft);color:var(--orange);cursor:pointer;" onclick="selectVehicle(${veh.id});switchTab('home')"><span class="ms">${veh.icon}</span></div>
+            <div class="log-mid" style="cursor:pointer;" onclick="selectVehicle(${veh.id});switchTab('home')">
+              <div class="log-title">${veh.name}</div>
+              <div class="log-sub">${veh.reg} • ${veh.fuel} • ${Math.round(convDist(veh.odo)).toLocaleString("en-US")} ${distUnit()}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="tiny-pill ${veh.id===state.activeVehicleId?'full':''}" style="cursor:pointer;" onclick="selectVehicle(${veh.id});switchTab('home')">${veh.id===state.activeVehicleId?'Active':'Switch'}</span>
+              ${state.vehicles.length > 1 ? `<button class="close-btn" title="Remove vehicle" onclick="removeVehicle(${veh.id})" style="width:28px;height:28px;color:var(--red);background:var(--red-soft);"><span class="ms" style="font-size:16px;">delete</span></button>` : ""}
+            </div>
+          </div>
+        `).join("")}
+
+        <div class="sec-head" style="margin-top:6px;"><div class="sec-title">Profile & Global Units</div></div>
+        <div class="chart-card">
+          <div class="field-group">
+            <label class="field-label">Efficiency & Distance Unit (Applies Everywhere)</label>
+            <div class="pills">
+              <button class="pill ${state.globalUnit==='kmpl'?'active':''}" onclick="state.globalUnit='kmpl';saveState();render()">Metric (${metricEffLbl} & km)</button>
+              <button class="pill ${state.globalUnit==='mpg'?'active':''}" onclick="state.globalUnit='mpg';saveState();render()">Imperial (${impEffLbl} & mi)</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Appearance</label>
+            <div class="pills">
+              <button class="pill ${!state.darkMode?'active':''}" onclick="state.darkMode=false;saveState();render()">Light Mode</button>
+              <button class="pill ${state.darkMode?'active':''}" onclick="state.darkMode=true;saveState();render()">Dark Mode</button>
+            </div>
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label">Global Currency</label>
+            <div class="pills">
+              ${["₹", "$", "€", "£", "AED "].map(c => `<button class="pill ${state.globalCurrency===c?'active':''}" onclick="state.globalCurrency='${c}';saveState();render()">${c.trim()}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-head" style="margin-top:6px;"><div class="sec-title">Offline Backup & Reports</div></div>
+        <div class="chart-card" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="ocr-btn" onclick="exportWebCsv()"><span class="ms" style="font-size:16px;">table_view</span> Export CSV</button>
+          <button class="ocr-btn" onclick="printBrandedPdf()"><span class="ms" style="font-size:16px;">picture_as_pdf</span> Branded PDF</button>
+          <button class="ocr-btn" onclick="exportWebJson()"><span class="ms" style="font-size:16px;">download</span> Backup JSON</button>
+          <button class="ocr-btn" onclick="document.getElementById('import-json-file').click()"><span class="ms" style="font-size:16px;">upload</span> Restore JSON</button>
+          <input type="file" id="import-json-file" accept=".json" style="display:none;" onchange="importWebJson(event)" />
+        </div>
+
+        <div class="sec-head" style="margin-top:6px;"><div class="sec-title">Service & Renewal Reminders</div></div>
+        <div class="log-row" style="flex-direction:column;cursor:pointer;" onclick="expandedReminder=(expandedReminder==='oil'?null:'oil');render()">
+          <div style="display:flex;gap:10px;align-items:center;width:100%;">
+            <div class="log-icon" style="background:var(--orange-soft);color:var(--orange);"><span class="ms">${isEv?'battery_charging_full':'build'}</span></div>
+            <div class="log-mid">
+              <div class="log-title">${rem1Title}</div>
+              <div class="log-sub">${rem1Sub}</div>
+            </div>
+            <span class="tiny-pill ${remState.oil?'peak':'full'}">${remState.oil?'Done':'Due Soon'}</span>
+            <span class="ms" style="font-size:18px;color:var(--muted);">${expandedReminder==='oil'?'expand_less':'expand_more'}</span>
+          </div>
+          ${expandedReminder==='oil' ? `
+            <div style="width:100%;margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);font-size:12px;" onclick="event.stopPropagation()">
+              <div style="display:flex;justify-content:space-between;color:var(--ink2);font-weight:700;margin-bottom:6px;">
+                <span>Interval Progress</span><span>${remState.oil?'100%':'84%'}</span>
+              </div>
+              <div style="height:6px;background:rgba(0,0,0,0.06);border-radius:999px;overflow:hidden;margin-bottom:10px;">
+                <div style="width:${remState.oil?'100':'84'}%;height:100%;background:${remState.oil?'var(--green)':'var(--orange)'};"></div>
+              </div>
+              <div style="color:var(--muted);margin-bottom:10px;">${rem1Meta}</div>
+              <button class="primary-btn" style="margin-top:0;padding:9px;font-size:12.5px;background:${remState.oil?'var(--ink2)':'var(--green)'};" onclick="toggleVehicleReminder('oil')">
+                <span class="ms" style="font-size:16px;">${remState.oil?'restart_alt':'check_circle'}</span>
+                ${remState.oil?'Reset Reminder':'Mark Done'}
+              </button>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="log-row" style="flex-direction:column;cursor:pointer;" onclick="expandedReminder=(expandedReminder==='puc'?null:'puc');render()">
+          <div style="display:flex;gap:10px;align-items:center;width:100%;">
+            <div class="log-icon" style="background:var(--green-soft);color:var(--green);"><span class="ms">verified_user</span></div>
+            <div class="log-mid">
+              <div class="log-title">${rem2Title}</div>
+              <div class="log-sub">${remState.puc ? 'Renewed • Valid until Dec 2027' : 'Valid for 42 days (Expires 02 Feb 2027)'}</div>
+            </div>
+            <span class="tiny-pill peak">${remState.puc?'Renewed':'Active'}</span>
+            <span class="ms" style="font-size:18px;color:var(--muted);">${expandedReminder==='puc'?'expand_less':'expand_more'}</span>
+          </div>
+          ${expandedReminder==='puc' ? `
+            <div style="width:100%;margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);font-size:12px;" onclick="event.stopPropagation()">
+              <div style="color:var(--muted);margin-bottom:10px;">${rem2Meta}</div>
+              <button class="primary-btn" style="margin-top:0;padding:9px;font-size:12.5px;background:${remState.puc?'var(--ink2)':'var(--green)'};" onclick="toggleVehicleReminder('puc')">
+                <span class="ms" style="font-size:16px;">${remState.puc?'restart_alt':'verified'}</span>
+                ${remState.puc?'Reset Renewal':'Mark Renewed'}
+              </button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function toggleVehicleReminder(key) {
+      const v = currentVehicle();
+      if (!state.reminderDoneByVehicle[v.id]) state.reminderDoneByVehicle[v.id] = { oil: false, puc: false };
+      state.reminderDoneByVehicle[v.id][key] = !state.reminderDoneByVehicle[v.id][key];
+      saveState();
+      render();
+    }
+
+    function openVehicleSheet() {
+      const list = document.getElementById("vehicle-list");
+      list.innerHTML = state.vehicles.map(veh => `
+        <div class="log-row" style="cursor:pointer;border-color:${veh.id===state.activeVehicleId?'var(--orange)':'var(--hairline)'}" onclick="selectVehicle(${veh.id});closeModal('vehicle-modal')">
+          <div class="log-icon" style="background:var(--orange-soft);color:var(--orange);"><span class="ms">${veh.icon}</span></div>
+          <div class="log-mid">
+            <div class="log-title">${veh.name}</div>
+            <div class="log-sub">${veh.reg} • ${veh.fuel} • ${Math.round(convDist(veh.odo)).toLocaleString("en-US")} ${distUnit()}</div>
+          </div>
+          <span class="tiny-pill ${veh.id===state.activeVehicleId?'full':''}">${veh.id===state.activeVehicleId?'Selected':'Select'}</span>
+        </div>
+      `).join("");
+      document.getElementById("vehicle-modal").classList.add("open");
+    }
+
+    function openLogDetail(idx) {
+      const v = currentVehicle();
+      const l = v.logs[idx];
+      if (!l) return;
+      document.getElementById("log-detail-title").textContent = v.fuel === "EV" ? "Charge Session Summary" : "Fill-Up Summary";
+      document.getElementById("log-detail-body").innerHTML = `
+        <div style="background:rgba(0,0,0,0.03);border-radius:16px;padding:14px;margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:800;color:var(--ink);">${l.station}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${l.date} • ${v.name}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <div class="bento-card"><div class="bento-label">AMOUNT PAID</div><div class="bento-val">${fmtCurr(l.amt)}</div></div>
+            <div class="bento-card"><div class="bento-label">${v.fuel==='EV'?'EFFICIENCY':'MILEAGE'}</div><div class="bento-val" style="color:var(--orange);">${l.mileage ? convEff(l.mileage, v.fuel).toFixed(1) + ' ' + mileageUnit(v) : 'Skipped (Missed Prev)'}</div></div>
+            <div class="bento-card"><div class="bento-label">${v.fuel==='EV'?'ENERGY':(v.fuel==='CNG'?'MASS':'VOLUME')}</div><div class="bento-val">${convVol(l.liters, v.fuel).toFixed(2)} ${fuelUnit(v)} @ ${fmtCurr(convRate(l.rate, v.fuel), 1)}</div></div>
+            <div class="bento-card"><div class="bento-label">ODOMETER</div><div class="bento-val">${Math.round(convDist(l.odo)).toLocaleString("en-US")} ${distUnit()}</div></div>
+          </div>
+          ${l.density > 0 && (v.fuel==='PETROL' || v.fuel==='DIESEL') ? `<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--green);">Fuel Density: ${l.density} kg/m³ (BIS Spec)</div>` : ""}
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${v.logs.length > 1 ? `<button class="primary-btn" style="flex:1;background:var(--red-soft);color:var(--red);" onclick="deleteLogEntry(${idx})"><span class="ms" style="font-size:17px;">delete</span> Delete</button>` : ""}
+          <button class="primary-btn" style="flex:2;" onclick="closeModal('log-detail-modal')">Done</button>
+        </div>
+      `;
+      document.getElementById("log-detail-modal").classList.add("open");
+    }
+
+    function deleteLogEntry(idx) {
+      const v = currentVehicle();
+      v.logs.splice(idx, 1);
+      saveState();
+      closeModal("log-detail-modal");
+      render();
+      showToast("Entry removed");
+    }
+
+    function openWeatherSheet() {
+      const v = currentVehicle();
+      const tips = [];
+      if (liveWeather.code >= 51) {
+        tips.push("Wet roads detected: increase braking distance and check tyre tread.");
+        if (v.fuel === "EV") tips.push("EV Tip: Regen braking may feel lighter on slick roads; keep traction steady.");
+      } else if (liveWeather.temp >= 30) {
+        tips.push("Warm weather: check cold tyre pressure (+2 PSI loss reduces mileage).");
+        if (v.fuel === "PETROL" || v.fuel === "DIESEL") tips.push("Fuel Tip: Refuel early morning when fuel density is cooler and denser.");
+      } else {
+        tips.push("Ideal weather for peak efficiency and smooth cruising.");
+        if (v.fuel === "EV") tips.push("EV Tip: Mild temperature maximizes battery range and regenerative efficiency.");
+        if (v.fuel === "CNG") tips.push("CNG Tip: Smooth throttle in higher gears yields optimal " + mileageUnit(v) + ".");
+      }
+      document.getElementById("weather-detail-body").innerHTML = `
+        <div style="background:var(--orange-soft);border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span class="ms" style="font-size:36px;color:var(--orange);">${liveWeather.icon}</span>
+          <div>
+            <div style="font-size:22px;font-weight:800;color:var(--ink);">${liveWeather.temp}°C • ${liveWeather.label}</div>
+            <div style="font-size:12px;color:var(--ink2);font-weight:600;">Wind ${liveWeather.wind} km/h • Live Open-Meteo</div>
+          </div>
+        </div>
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Smart Suggestions for ${v.name}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${tips.map(t => `<div class="log-row" style="padding:10px 12px;font-size:12.5px;font-weight:600;color:var(--ink2);">${t}</div>`).join("")}
+        </div>
+      `;
+      document.getElementById("weather-modal").classList.add("open");
+    }
+
+    function openScanSheet(prefillStationName = null) {
+      const v = currentVehicle();
+      const isEv = v.fuel === "EV";
+      const isCng = v.fuel === "CNG";
+      const isDiesel = v.fuel === "DIESEL";
+      document.getElementById("scan-modal-title").textContent = isEv ? "Log EV Charge Session" : "Scan Pump & Odometer";
+      document.getElementById("lbl-sim-pump").textContent = isEv ? "Simulate Charger OCR" : "Simulate Pump OCR";
+      document.getElementById("lbl-in-amt").textContent = `Amount (${state.globalCurrency.trim()})`;
+      document.getElementById("lbl-in-rate").textContent = `Rate / ${fuelUnit(v)} (${state.globalCurrency.trim()})`;
+      document.getElementById("lbl-in-vol").textContent = isEv ? "Energy Added (kWh)" : (isCng ? "CNG Mass (kg)" : `Volume (${fuelUnit(v)})`);
+      document.getElementById("lbl-in-odo").textContent = `Odometer Reading (${distUnit()})`;
+      document.getElementById("grp-in-density").style.display = (isEv || isCng) ? "none" : "block";
+      document.getElementById("lbl-in-missed-title").textContent = isEv ? "Missed previous charge?" : "Missed previous fill-up?";
+      document.getElementById("lbl-in-missed-sub").textContent = isEv ? "Skips range spike so averages stay accurate" : "Skips mileage spike so averages stay accurate";
+      document.getElementById("lbl-in-station").textContent = isEv ? "Charging Station (type or tap preset)" : (isCng ? "CNG Station Name (type or tap preset)" : "Fuel Station Name (type or tap preset)");
+      document.getElementById("in-station-name").placeholder = isEv ? "e.g. Ather Grid - Indiranagar" : (isCng ? "e.g. GAIL Gas CNG - HSR" : (isDiesel ? "e.g. IndianOil XtraMile - Indiranagar" : "e.g. Shell V-Power - Koramangala"));
+      document.getElementById("lbl-save-fill").textContent = isEv ? "Save Charge Session" : "Save Fill-Up & Calculate Mileage";
+      document.getElementById("in-missed").checked = false;
+
+      const presets = document.getElementById("station-presets");
+      const matchingStations = state.stations.filter(s => s.fuelKind === v.fuel);
+      presets.innerHTML = matchingStations.map(s => {
+        const hasDupBrand = matchingStations.filter(m => m.brand === s.brand).length > 1;
+        const chipLbl = hasDupBrand ? `${s.brand} • ${s.area.split(' ')[0]}` : s.brand;
+        return `<button type="button" class="pill" onclick="document.getElementById('in-station-name').value='${s.name.replace(/'/g, "\\'")}'">${chipLbl}</button>`;
+      }).join("");
+      document.getElementById("in-station-name").value = prefillStationName || matchingStations[0]?.name || state.stations[0].name;
+      document.getElementById("in-amt").value = isEv ? "60" : (isCng ? "650" : (isDiesel ? "1500" : "200"));
+      document.getElementById("in-rate").value = isEv ? "17.5" : (isCng ? "82.9" : (isDiesel ? "93.2" : "110"));
+      document.getElementById("in-density").value = isDiesel ? "826.5" : "742.4";
+      syncLiters();
+      document.getElementById("in-odo").value = Math.round(convDist(v.odo + 72));
+      document.getElementById("scan-modal").classList.add("open");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function syncLiters() {
+      const amt = parseFloat(document.getElementById("in-amt").value || "0");
+      const rate = parseFloat(document.getElementById("in-rate").value || "1");
+      if (rate > 0) document.getElementById("in-liters").value = (amt / rate).toFixed(2);
+    }
+
+    function simulateDispenserOcr() {
+      const v = currentVehicle();
+      if (v.fuel === "EV") {
+        document.getElementById("in-amt").value = "70";
+        document.getElementById("in-rate").value = "17.5";
+      } else if (v.fuel === "CNG") {
+        document.getElementById("in-amt").value = "663";
+        document.getElementById("in-rate").value = "82.9";
+      } else if (v.fuel === "DIESEL") {
+        document.getElementById("in-amt").value = "1500";
+        document.getElementById("in-rate").value = "93.2";
+        document.getElementById("in-density").value = "826.8";
+      } else {
+        document.getElementById("in-amt").value = "200";
+        document.getElementById("in-rate").value = "110";
+        document.getElementById("in-density").value = "741.8";
+      }
+      syncLiters();
+    }
+
+    function simulateOdoOcr() {
+      document.getElementById("in-odo").value = Math.round(convDist(currentVehicle().odo + 74));
+    }
+
+    function saveNewFill() {
+      const v = currentVehicle();
+      const amt = parseFloat(document.getElementById("in-amt").value || "200");
+      const rawRate = parseFloat(document.getElementById("in-rate").value || "110");
+      const rawVol = parseFloat(document.getElementById("in-liters").value || "1.82");
+      const density = (v.fuel === "EV" || v.fuel === "CNG") ? 0 : parseFloat(document.getElementById("in-density").value || "742.0");
+      const rawOdo = parseFloat(document.getElementById("in-odo").value || convDist(v.odo + 70));
+      const missed = document.getElementById("in-missed").checked;
+
+      // Convert back to canonical km / L storage
+      const odoKm = isImperial() ? rawOdo / 0.621371 : rawOdo;
+      const liters = (v.fuel === "EV" || v.fuel === "CNG") ? rawVol : (isImperial() ? rawVol / 0.264172 : rawVol);
+      const rate = (v.fuel === "EV" || v.fuel === "CNG") ? rawRate : (isImperial() ? rawRate * 0.264172 : rawRate);
+
+      const rawStationName = (document.getElementById("in-station-name")?.value || "").trim() || state.stations[0].name;
+      const normKey = rawStationName.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const matchedStation = state.stations.find(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, "") === normKey);
+      const stationName = matchedStation ? matchedStation.name : rawStationName;
+
+      const deltaKm = Math.max(1, odoKm - v.odo);
+      const mileage = missed ? 0 : parseFloat((deltaKm / Math.max(0.1, liters)).toFixed(1));
+      v.odo = Math.max(v.odo, odoKm);
+      v.logs.unshift({
+        date: "23 Dec 2026",
+        month: "Dec 2026",
+        station: stationName,
+        amt: Math.round(amt),
+        liters: parseFloat(liters.toFixed(2)),
+        rate: parseFloat(rate.toFixed(2)),
+        odo: Math.round(odoKm),
+        density,
+        mileage,
+        missed,
+        full: false,
+        peak: false,
+        drop: false
+      });
+      saveState();
+      closeModal("scan-modal");
+      switchTab("home");
+      showToast(missed ? "Logged spend (mileage skipped)" : "Fill-up saved locally");
+    }
+
+    function addVehicleFromGarage() {
+      const name = (document.getElementById("new-v-name")?.value || "").trim() || "New Vehicle";
+      const reg = (document.getElementById("new-v-reg")?.value || "").trim().toUpperCase() || "KA 00 NEW 0001";
+      const rawOdo = parseFloat(document.getElementById("new-v-odo")?.value || "1000");
+      const odoKm = Math.round(isImperial() ? rawOdo / 0.621371 : rawOdo);
+      const type = document.getElementById("new-v-type")?.value || "Bike";
+      const fuel = document.getElementById("new-v-fuel")?.value || "PETROL";
+      const newId = Math.max(0, ...state.vehicles.map(v => v.id)) + 1;
+      state.vehicles.push({
+        id: newId, name, reg, type,
+        icon: fuel === "EV" ? "electric_scooter" : (type === "Car" || fuel === "CNG" ? "directions_car" : "two_wheeler"),
+        fuel, odo: odoKm,
+        logs: [{ date: "23 Dec 2026", month: "Dec 2026", station: fuel==="EV"?"Ather Grid - Indiranagar":"IndianOil XP95 - Indiranagar", amt: fuel==="EV"?60:500, liters: fuel==="EV"?3.4:4.55, rate: fuel==="EV"?17.5:110.0, odo: odoKm, density: fuel==="EV"||fuel==="CNG"?0:742.0, mileage: fuel==="EV"?28.0:35.0, full: true, peak: true, drop: false }]
+      });
+      state.activeVehicleId = newId;
+      showAddVehicle = false;
+      saveState();
+      render(true);
+      showToast(`Added ${name}`);
+    }
+
+    function removeVehicle(id) {
+      if (state.vehicles.length <= 1) return;
+      state.vehicles = state.vehicles.filter(v => v.id !== id);
+      if (state.activeVehicleId === id) state.activeVehicleId = state.vehicles[0].id;
+      saveState();
+      render(true);
+      showToast("Vehicle removed");
+    }
+
+    function exportWebCsv() {
+      const v = currentVehicle();
+      const rows = [`Date,Station,Odometer (${distUnit()}),Amount (${state.globalCurrency.trim()}),Volume (${fuelUnit(v)}),Rate,Efficiency (${mileageUnit(v)}),Density`];
+      v.logs.forEach(l => rows.push(`"${l.date}","${l.station}",${Math.round(convDist(l.odo))},${l.amt},${convVol(l.liters,v.fuel).toFixed(2)},${convRate(l.rate,v.fuel).toFixed(2)},${convEff(l.mileage,v.fuel).toFixed(1)},${l.density||""}`));
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `mileo_${v.reg.replace(/\s+/g, "_")}.csv`;
+      a.click();
+      showToast("CSV exported");
+    }
+
+    function printBrandedPdf() {
+      const v = currentVehicle();
+      const color = v.fuel === "EV" ? "#059669" : v.fuel === "CNG" ? "#0284C7" : v.fuel === "DIESEL" ? "#1D4ED8" : "#FF5200";
+      const effs = v.logs.map(l => convEff(l.mileage, v.fuel)).filter(Boolean);
+      const avg = (effs.reduce((a,b)=>a+b,0)/(effs.length||1)).toFixed(1);
+      const peak = (effs.length ? Math.max(...effs) : 0).toFixed(1);
+      const drop = (effs.length ? Math.min(...effs) : 0).toFixed(1);
+      const totalSpend = v.logs.reduce((a,b)=>a+b.amt, 0);
+
+      const reportHtml = `
+        <div style="background:${color};color:#fff;padding:18px;border-radius:14px;margin-bottom:14px;">
+          <div style="font-size:10px;font-weight:800;letter-spacing:1.1px;opacity:0.9;">MILEO • OFFLINE VEHICLE REPORT</div>
+          <div style="font-size:20px;font-weight:800;margin:4px 0 2px;">${v.name}</div>
+          <div style="font-size:11.5px;opacity:0.9;">${v.reg} • ${v.fuel} • Generated 23 Dec 2026</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+          <div class="bento-card"><div class="bento-label">AVG EFFICIENCY</div><div class="bento-val">${avg} ${mileageUnit(v)}</div></div>
+          <div class="bento-card"><div class="bento-label">HIGHEST PEAK</div><div class="bento-val" style="color:var(--green);">${peak} ${mileageUnit(v)}</div></div>
+          <div class="bento-card"><div class="bento-label">LOWEST DROP</div><div class="bento-val" style="color:var(--red);">${drop} ${mileageUnit(v)}</div></div>
+          <div class="bento-card"><div class="bento-label">TOTAL SPEND</div><div class="bento-val">${fmtCurr(totalSpend)}</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+          ${v.logs.map(l => `
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:7px 9px;background:rgba(0,0,0,0.03);border-radius:8px;">
+              <div><strong>${l.date}</strong> • ${l.station.split(" - ")[0]}</div>
+              <div style="font-weight:800;">${fmtCurr(l.amt)} (${l.mileage ? convEff(l.mileage,v.fuel).toFixed(1)+' '+mileageUnit(v) : 'Skipped'})</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("print-report").innerHTML = reportHtml;
+      document.getElementById("log-detail-title").textContent = "Branded PDF Report Preview";
+      document.getElementById("log-detail-body").innerHTML = `
+        ${reportHtml}
+        <button class="primary-btn" onclick="window.print()"><span class="ms" style="font-size:17px;">print</span> Print / Save as PDF</button>
+      `;
+      document.getElementById("log-detail-modal").classList.add("open");
+    }
+
+    function exportWebJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mileo_offline_backup.json";
+      a.click();
+      showToast("Full offline backup downloaded");
+    }
+
+    function importWebJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.vehicles) && data.vehicles.length) {
+            state.vehicles = data.vehicles;
+            if (Array.isArray(data.stations)) state.stations = data.stations;
+            state.activeVehicleId = data.activeVehicleId || data.vehicles[0].id;
+            if (data.globalUnit) state.globalUnit = data.globalUnit;
+            if (data.globalCurrency) state.globalCurrency = data.globalCurrency;
+            if (data.reminderDone) state.reminderDone = data.reminderDone;
+            saveState();
+            render(true);
+            showToast(`Restored ${state.vehicles.length} vehicles cleanly`);
+          }
+        } catch (e) { showToast("Invalid backup JSON"); }
+      };
+      reader.readAsText(file);
+    }
+
+    async function fetchWeather() {
+      try {
+        const cached = localStorage.getItem("mileo_weather_cache");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Date.now() - parsed.ts < 30 * 60 * 1000) {
+            liveWeather = parsed.data;
+            document.getElementById("weather-icon").textContent = liveWeather.icon;
+            document.getElementById("weather-temp").textContent = `${liveWeather.temp}°C`;
+            return;
+          }
+        }
+        const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=12.9716&longitude=77.5946&current=temperature_2m,weather_code,wind_speed_10m");
+        const data = await res.json();
+        if (data?.current) {
+          const c = data.current;
+          const code = c.weather_code ?? 1;
+          const icon = code >= 95 ? "thunderstorm" : code >= 51 ? "rainy" : code >= 2 ? "partly_cloudy_day" : "wb_sunny";
+          const label = code >= 95 ? "Thunderstorm" : code >= 51 ? "Rainy" : code >= 2 ? "Partly Cloudy" : "Clear Sky";
+          liveWeather = { temp: Math.round(c.temperature_2m), wind: Math.round(c.wind_speed_10m), code, label, icon };
+          localStorage.setItem("mileo_weather_cache", JSON.stringify({ ts: Date.now(), data: liveWeather }));
+          document.getElementById("weather-icon").textContent = liveWeather.icon;
+          document.getElementById("weather-temp").textContent = `${liveWeather.temp}°C`;
+        }
+      } catch (e) {}
+    }
+
+    render();
+    requestAnimationFrame(() => setTimeout(fetchWeather, 50));
+  </script>
+</body>
+</html>
